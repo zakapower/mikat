@@ -44,13 +44,7 @@ body {
   font-size: 15px;
   line-height: 1.45;
   color: var(--ink);
-  background:
-    radial-gradient(
-      80% 50% at 100% 0%,
-      color-mix(in srgb, var(--wash) 70%, transparent),
-      transparent 60%
-    ),
-    var(--bg);
+  background: var(--bg);
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: color-mix(in srgb, var(--accent) 18%, transparent);
 }
@@ -69,7 +63,7 @@ body {
 
 .app {
   height: auto;
-  padding: 0.85rem 1rem 0.9rem;
+  padding: 0.85rem 1.05rem 1.15rem;
   display: flex;
   flex-direction: column;
   gap: 0.55rem;
@@ -85,7 +79,7 @@ body {
 }
 
 .view.is-entering {
-  animation: in 0.45s ease both;
+  animation: in 0.48s ease both;
 }
 
 .view--settings {
@@ -401,7 +395,7 @@ a.icon-btn {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  padding: 0.4rem 0.45rem;
+  padding: 0.5rem 0.55rem;
   border-radius: 0.4rem;
 }
 
@@ -455,8 +449,8 @@ a.icon-btn {
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-  margin-top: 0.15rem;
-  padding-top: 0.55rem;
+  margin-top: 0.2rem;
+  padding: 0.7rem 0.55rem 0.1rem;
   border-top: 1px solid var(--line);
   flex-shrink: 0;
 }
@@ -465,7 +459,7 @@ a.icon-btn {
   margin: 0;
   display: flex;
   align-items: center;
-  gap: 0.4rem;
+  gap: 0.5rem;
   min-width: 0;
   font-size: 0.86rem;
   color: var(--muted);
@@ -561,6 +555,11 @@ a.icon-btn {
 .btn.is-loading {
   pointer-events: none;
   opacity: 0.65;
+}
+
+.btn:active {
+  transform: scale(0.98);
+  filter: brightness(0.97);
 }
 
 .btn__icon .icon {
@@ -740,6 +739,20 @@ a.icon-btn {
   width: 100%;
 }
 
+/* системный крестик type=search выглядит чужеродно в тёмной теме */
+.field--search input[type='search']::-webkit-search-cancel-button,
+.field--search input[type='search']::-webkit-search-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+  display: none;
+}
+
+.field--search input[type='search']::-ms-clear {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
 .search__icon {
   position: absolute;
   left: 0.55rem;
@@ -830,7 +843,6 @@ a.icon-btn {
   border: 1px solid var(--line);
   border-radius: 0.65rem;
   background: var(--surface);
-  box-shadow: 0 12px 28px color-mix(in srgb, var(--ink) 12%, transparent);
   max-height: 9.5rem;
   overflow: auto;
   animation: site-menu-down 0.2s ease both;
@@ -912,9 +924,11 @@ a.icon-btn {
 @keyframes site-menu-down {
   from {
     opacity: 0;
+    transform: translateY(-6px);
   }
   to {
     opacity: 1;
+    transform: translateY(0);
   }
 }
 
@@ -926,7 +940,6 @@ a.icon-btn {
   }
 
   .btn:hover {
-    transform: translateY(-1px);
     filter: brightness(1.05);
   }
 
@@ -990,7 +1003,8 @@ a.icon-btn {
 
   .icon-btn:hover,
   .icon-btn:active,
-  .btn:hover {
+  .btn:hover,
+  .btn:active {
     transform: none;
     box-shadow: none;
     filter: none;

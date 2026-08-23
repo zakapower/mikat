@@ -33,7 +33,6 @@ const els = {
   placeLabel: $('place-label'),
   settingsTitle: $('settings-title'),
   settingsPlaceLabel: $('settings-place-label'),
-  geoBtnMain: $('geo-btn-main'),
   geoBtn: $('geo-btn'),
   geoBtnIcon: $('geo-btn-icon'),
   geoBtnText: $('geo-btn-text'),
@@ -111,8 +110,24 @@ function clearEntering(view) {
 }
 
 function onEnteringEnd(e) {
-  if (e.target !== enteringView || e.animationName !== 'in') return
-  clearEntering(enteringView)
+  if (!enteringView?.contains(e.target)) return
+  if (e.target === enteringView && e.animationName === 'in') {
+    const list = enteringView.querySelector('#prayer-list:not([hidden])')
+    if (!list?.lastElementChild) clearEntering(enteringView)
+    return
+  }
+  if (e.animationName === 'filter-in') {
+    const list = enteringView.querySelector('#prayer-list:not([hidden])')
+    if (e.target === list?.lastElementChild) clearEntering(enteringView)
+  }
+}
+
+function replayDropdownAnimation(el) {
+  if (!el) return
+  el.hidden = false
+  el.style.animation = 'none'
+  void el.offsetWidth
+  el.style.animation = ''
 }
 
 function setView(view, { animate = uiReady } = {}) {
@@ -139,9 +154,7 @@ function setView(view, { animate = uiReady } = {}) {
 
 function setGeoLoading(loading) {
   els.geoBtn.classList.toggle('is-loading', loading)
-  els.geoBtnMain.classList.toggle('is-loading', loading)
   els.geoBtn.disabled = loading
-  els.geoBtnMain.disabled = loading
 }
 
 /** Ghost skeleton while first-run geolocation (neighbor-style). */
@@ -205,7 +218,6 @@ function applyLang() {
   els.nextLabel.textContent = t(L, 'nextPrayer')
   els.locBlockTitle.textContent = t(L, 'location')
   els.geoBtnText.textContent = t(L, 'myLocation')
-  els.geoBtnMain.setAttribute('aria-label', t(L, 'refreshLocation'))
   els.searchCityLabel.textContent = t(L, 'searchCityLabel')
   els.citySearch.placeholder = t(L, 'searchCity')
   els.calcTitle.textContent = t(L, 'calculation')
@@ -214,7 +226,6 @@ function applyLang() {
   els.notifyBlockTitle.textContent = t(L, 'notifications')
   els.notifyEnableLabel.textContent = t(L, 'enable')
   els.remindLabel.textContent = t(L, 'remindBefore')
-  applyTheme(settings.theme)
   if (locating) {
     els.onboardingLead.hidden = true
     els.onboardingLead.textContent = t(L, 'locating')
@@ -226,10 +237,25 @@ function applyLang() {
     setPlaceLabels(t(L, 'locationUnset'))
   }
   syncForm()
+}
+
+function refreshLocalizedUi() {
+  const L = lang()
   if (lastDay) renderList(lastDay, lastNextId)
   if (nextAt && nextPrayerId) {
     els.nextName.textContent = prayerLabel(L, nextPrayerId)
+    els.nextTime.textContent = formatClock(nextAt)
     tickCountdown()
+  }
+  if (settings?.placeLabel) {
+    setPlaceLabels(shortPlace(settings.placeLabel))
+  }
+  if (nextAt && nextPrayerId) {
+    document.title = formatBadgeTitle({
+      prayerNameRu: prayerLabel(L, nextPrayerId),
+      msUntil: Math.max(0, nextAt - Date.now()),
+      placeLabel: shortPlace(settings?.placeLabel || ''),
+    })
   }
 }
 
@@ -249,7 +275,6 @@ function mountStaticIcons() {
   els.backMain.innerHTML = iconHtml('x')
   els.nextCountdownIcon.innerHTML = iconHtml('clock')
   els.placeIcon.innerHTML = iconHtml('mapPin')
-  els.geoBtnMain.innerHTML = iconHtml('locate')
   els.geoBtnIcon.innerHTML = iconHtml('locate')
   els.locBlockIcon.innerHTML = iconHtml('mapPin')
   els.searchIcon.innerHTML = iconHtml('search')
@@ -296,7 +321,7 @@ function openMenu(menu) {
   menu.classList.add('is-open')
   const list = menu.querySelector('.menu__list')
   const trigger = menu.querySelector('.menu__trigger')
-  if (list) list.hidden = false
+  replayDropdownAnimation(list)
   if (trigger) trigger.setAttribute('aria-expanded', 'true')
   openMenuEl = menu
 }
@@ -316,6 +341,21 @@ function renderMenuOptions(listEl, options, selectedId) {
     </li>`,
     )
     .join('')
+}
+
+function patchMenuOptions(listEl, options, selectedId) {
+  const buttons = listEl.querySelectorAll('.menu__option')
+  if (buttons.length !== options.length) {
+    renderMenuOptions(listEl, options, selectedId)
+    return
+  }
+  options.forEach((option, i) => {
+    const btn = buttons[i]
+    btn.textContent = option.label
+    btn.dataset.value = option.id
+    btn.classList.toggle('is-selected', option.id === selectedId)
+    btn.setAttribute('aria-selected', String(option.id === selectedId))
+  })
 }
 
 function labelFor(options, id) {
@@ -450,10 +490,12 @@ function recomputeLocal() {
   return { day, next }
 }
 
-async function persist(partial) {
+async function persist(partial, { recompute = true } = {}) {
   settings = await setSettings(partial)
   applyLang()
-  recomputeLocal()
+  if ('theme' in partial) applyTheme(settings.theme)
+  if (recompute) recomputeLocal()
+  else refreshLocalizedUi()
   await notifySw()
 }
 
@@ -469,9 +511,9 @@ function syncForm() {
   els.asrValue.textContent = labelFor(asrs, asrId)
   els.notifyBeforeValue.textContent = labelFor(notifies, notifyId)
 
-  renderMenuOptions(els.methodList, methods, methodId)
-  renderMenuOptions(els.asrList, asrs, asrId)
-  renderMenuOptions(els.notifyBeforeList, notifies, notifyId)
+  patchMenuOptions(els.methodList, methods, methodId)
+  patchMenuOptions(els.asrList, asrs, asrId)
+  patchMenuOptions(els.notifyBeforeList, notifies, notifyId)
 
   els.notifications.checked = settings.notificationsEnabled
   els.notifyBeforeTrigger.disabled = !settings.notificationsEnabled
@@ -560,9 +602,6 @@ els.backMain.addEventListener('click', () => {
   setView('main')
 })
 
-els.geoBtnMain.addEventListener('click', () => {
-  requestGeo()
-})
 els.geoBtn.addEventListener('click', () => {
   requestGeo()
 })
@@ -591,7 +630,7 @@ els.citySearch.addEventListener('input', () => {
           <li><button type="button" data-i="${i}">${h.label}</button></li>`,
         )
         .join('')
-      els.searchResults.hidden = false
+      replayDropdownAnimation(els.searchResults)
       els.searchResults.dataset.hits = JSON.stringify(hits)
     } catch {
       setStatus(t(lang(), 'offlineSearch'), true)
@@ -648,6 +687,7 @@ async function boot() {
   settings = await getSettings()
   mountMenus()
   applyLang()
+  applyTheme(settings.theme)
   requestAnimationFrame(() => {
     els.themeToggle.classList.remove('icon-btn--theme-boot')
   })

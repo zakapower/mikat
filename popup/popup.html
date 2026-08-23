@@ -108,7 +108,6 @@
             <span class="place-bar__icon" id="place-icon" aria-hidden="true"></span>
             <span id="place-label">Локация не задана</span>
           </p>
-          <button type="button" class="icon-btn" id="geo-btn-main" aria-label="Обновить местоположение"></button>
         </footer>
       </section>
 
@@ -140,6 +139,8 @@
                   id="city-search"
                   placeholder="Поиск города…"
                   autocomplete="off"
+                  spellcheck="false"
+                  enterkeyhint="search"
                 />
               </label>
               <ul class="search-results" id="search-results" hidden></ul>
