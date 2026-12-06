@@ -4,7 +4,7 @@ import {
   badgeUrgency,
   badgePalette,
 } from './lib/badge.js'
-import { computeDayTimes, getNextPrayer, PRAYER_LABELS_RU, SALAH_IDS } from './lib/prayer.js'
+import { computeDayTimes, getNextPrayer, getPrayerLabel, SALAH_IDS } from './lib/prayer.js'
 import { getSettings, setDayCache } from './lib/storage.js'
 
 const DEFAULT_ICON = {
@@ -20,13 +20,14 @@ const BADGE_ONLY_ICON = {
   128: 'icons/icon-empty128.png',
 }
 
-async function applyBadge(next, placeLabel) {
+async function applyBadge(next, placeLabel, lang = 'ru') {
   const msUntil = Math.max(0, next.at.getTime() - Date.now())
   const text = formatBadgeText(msUntil)
   const title = formatBadgeTitle({
-    prayerNameRu: next.labelRu,
+    prayerName: getPrayerLabel(next.id, lang),
     msUntil,
     placeLabel,
+    lang,
   })
   const { bg, fg } = badgePalette(badgeUrgency(msUntil))
 
@@ -64,18 +65,42 @@ async function ensureTickAlarm() {
   }
 }
 
-async function scheduleNotifications(settings, upcoming) {
-  if (!settings.notificationsEnabled) return
-  const before = Number(settings.notifyBeforeMinutes) || 0
-  for (const item of upcoming) {
-    const when = item.ms
-    if (when > Date.now()) {
-      chrome.alarms.create(`mikat-salah:${item.id}`, { when })
-      if (before > 0 && when - before * 60_000 > Date.now()) {
-        chrome.alarms.create(`mikat-pre:${item.id}`, {
-          when: when - before * 60_000,
-        })
+async function syncNotificationAlarms(settings, upcoming) {
+  const now = Date.now()
+  const desired = new Map()
+  if (settings.notificationsEnabled) {
+    const before = Number(settings.notifyBeforeMinutes) || 0
+    for (const item of upcoming) {
+      const when = item.ms
+      if (when > now) {
+        desired.set(`mikat-salah:${item.id}`, when)
+        if (before > 0 && when - before * 60_000 > now) {
+          desired.set(`mikat-pre:${item.id}`, when - before * 60_000)
+        }
       }
+    }
+  }
+
+  const all = await chrome.alarms.getAll()
+  const existing = new Map()
+  const toClear = []
+  for (const a of all) {
+    if (!a.name.startsWith('mikat-salah:') && !a.name.startsWith('mikat-pre:')) continue
+    const target = desired.get(a.name)
+    if (target == null || Math.abs(a.scheduledTime - target) > 1000) {
+      toClear.push(a.name)
+    } else {
+      existing.set(a.name, a)
+    }
+  }
+
+  if (toClear.length) {
+    await Promise.all(toClear.map((name) => chrome.alarms.clear(name)))
+  }
+
+  for (const [name, when] of desired) {
+    if (!existing.has(name)) {
+      chrome.alarms.create(name, { when })
     }
   }
 }
@@ -86,7 +111,9 @@ export async function refreshAll() {
 
   if (!settings.coords) {
     await resetIcon()
-    await chrome.action.setTitle({ title: 'Mikat — укажите локацию' })
+    await chrome.action.setTitle({
+      title: settings.lang === 'en' ? 'Mikat — set location' : 'Mikat — укажите локацию',
+    })
     await clearNotifyAlarms()
     return
   }
@@ -121,8 +148,7 @@ export async function refreshAll() {
     updatedAt: Date.now(),
   })
 
-  await applyBadge(next, settings.placeLabel)
-  await clearNotifyAlarms()
+  await applyBadge(next, settings.placeLabel, settings.lang)
 
   let upcoming = SALAH_IDS.map((id) => ({ id, ms: day.times[id].ms })).filter(
     (x) => x.ms > Date.now(),
@@ -130,7 +156,7 @@ export async function refreshAll() {
   if (upcoming.length === 0) {
     upcoming = [{ id: next.id, ms: next.at.getTime() }]
   }
-  await scheduleNotifications(settings, upcoming)
+  await syncNotificationAlarms(settings, upcoming)
 }
 
 chrome.runtime.onInstalled.addListener(() => {
@@ -151,22 +177,27 @@ chrome.alarms.onAlarm.addListener(async (alarm) => {
     return
   }
 
+  const isEn = settings.lang === 'en'
   if (alarm.name.startsWith('mikat-pre:')) {
     const id = alarm.name.split(':')[1]
+    const label = getPrayerLabel(id, settings.lang)
     chrome.notifications.create(`pre-${id}-${Date.now()}`, {
       type: 'basic',
       iconUrl: 'icons/icon128.png',
       title: 'Mikat',
-      message: `Скоро ${PRAYER_LABELS_RU[id]} (через ${settings.notifyBeforeMinutes} мин)`,
+      message: isEn
+        ? `${label} soon (in ${settings.notifyBeforeMinutes} min)`
+        : `Скоро ${label} (через ${settings.notifyBeforeMinutes} мин)`,
     })
   }
   if (alarm.name.startsWith('mikat-salah:')) {
     const id = alarm.name.split(':')[1]
+    const label = getPrayerLabel(id, settings.lang)
     chrome.notifications.create(`salah-${id}-${Date.now()}`, {
       type: 'basic',
       iconUrl: 'icons/icon128.png',
       title: 'Mikat',
-      message: `Время намаза: ${PRAYER_LABELS_RU[id]}`,
+      message: isEn ? `Prayer time: ${label}` : `Время намаза: ${label}`,
     })
   }
   await refreshAll()

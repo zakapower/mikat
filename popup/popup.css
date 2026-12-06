@@ -151,14 +151,11 @@ body {
   cursor: pointer;
   flex-shrink: 0;
   line-height: 1;
-  transition:
-    transform 0.22s ease,
-    box-shadow 0.22s ease;
+  transition: transform 0.22s ease;
 }
 
 .icon-btn:active {
   transform: scale(0.96);
-  box-shadow: none;
 }
 
 .icon-btn.is-loading {
@@ -936,7 +933,6 @@ a.icon-btn {
   .icon-btn:hover {
     color: var(--ink);
     border-color: color-mix(in srgb, var(--accent) 40%, var(--line));
-    box-shadow: 0 4px 10px color-mix(in srgb, var(--ink) 8%, transparent);
   }
 
   .btn:hover {
@@ -963,7 +959,6 @@ a.icon-btn {
     color: var(--muted);
     border-color: var(--line);
     transform: none;
-    box-shadow: none;
   }
 
   .search-results button:hover,
@@ -1006,7 +1001,6 @@ a.icon-btn {
   .btn:hover,
   .btn:active {
     transform: none;
-    box-shadow: none;
     filter: none;
   }
 }

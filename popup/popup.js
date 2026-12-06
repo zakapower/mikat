@@ -90,12 +90,14 @@ let nextAt = null
 let nextPrayerId = null
 let countdownTimer = null
 let searchTimer = null
+let searchAbort = null
 let openMenuEl = null
 let lastDay = null
 let lastNextId = null
 let locating = false
 let uiReady = false
 let enteringView = null
+let recomputingOnTick = false
 
 function setStatus(text, isError = false) {
   els.status.textContent = text || ''
@@ -252,9 +254,10 @@ function refreshLocalizedUi() {
   }
   if (nextAt && nextPrayerId) {
     document.title = formatBadgeTitle({
-      prayerNameRu: prayerLabel(L, nextPrayerId),
+      prayerName: prayerLabel(L, nextPrayerId),
       msUntil: Math.max(0, nextAt - Date.now()),
       placeLabel: shortPlace(settings?.placeLabel || ''),
+      lang: L,
     })
   }
 }
@@ -424,6 +427,16 @@ function renderNext(next) {
 function tickCountdown() {
   if (!nextAt) return
   const msUntil = nextAt - Date.now()
+  if (msUntil <= 0 && !recomputingOnTick && settings?.coords) {
+    recomputingOnTick = true
+    try {
+      recomputeLocal()
+      notifySw()
+    } finally {
+      recomputingOnTick = false
+    }
+    return
+  }
   const L = lang()
   els.nextCountdownText.textContent =
     msUntil <= 0 ? t(L, 'now') : `${t(L, 'through')} ${formatCountdown(msUntil)}`
@@ -482,21 +495,23 @@ function recomputeLocal() {
   setPlaceLabels(placeText)
   renderList(day, next.id)
   renderNext(next)
+  const L = lang()
   document.title = formatBadgeTitle({
-    prayerNameRu: prayerLabel(lang(), next.id),
+    prayerName: prayerLabel(L, next.id),
     msUntil: next.msUntil,
     placeLabel: shortPlace(settings.placeLabel),
+    lang: L,
   })
   return { day, next }
 }
 
-async function persist(partial, { recompute = true } = {}) {
+async function persist(partial, { recompute = true, notify = true } = {}) {
   settings = await setSettings(partial)
   applyLang()
   if ('theme' in partial) applyTheme(settings.theme)
   if (recompute) recomputeLocal()
   else refreshLocalizedUi()
-  await notifySw()
+  if (notify) await notifySw()
 }
 
 function syncForm() {
@@ -574,12 +589,12 @@ async function requestGeo() {
 
 els.themeToggle.addEventListener('click', async () => {
   const theme = settings.theme === 'light' ? 'dark' : 'light'
-  await persist({ theme })
+  await persist({ theme }, { recompute: false, notify: false })
 })
 
 els.langToggle.addEventListener('click', async () => {
   const nextLang = lang() === 'ru' ? 'en' : 'ru'
-  await persist({ lang: nextLang })
+  await persist({ lang: nextLang }, { recompute: false, notify: true })
   if (!settings?.coords) return
   try {
     const label = await reversePlaceLabel(
@@ -587,7 +602,7 @@ els.langToggle.addEventListener('click', async () => {
       settings.coords.longitude,
       nextLang,
     )
-    if (label) await persist({ placeLabel: label })
+    if (label) await persist({ placeLabel: label }, { recompute: false, notify: true })
   } catch {
     /* keep previous label */
   }
@@ -608,31 +623,42 @@ els.geoBtn.addEventListener('click', () => {
 
 els.citySearch.addEventListener('input', () => {
   clearTimeout(searchTimer)
+  searchAbort?.abort()
   closeMenus()
   const q = els.citySearch.value
   searchTimer = setTimeout(async () => {
     if (!q.trim()) {
       els.searchResults.hidden = true
-      els.searchResults.innerHTML = ''
+      els.searchResults.textContent = ''
       return
     }
+    const controller = new AbortController()
+    searchAbort = controller
     try {
-      const hits = await searchCities(q, lang())
+      const hits = await searchCities(q, lang(), { signal: controller.signal })
+      if (controller.signal.aborted) return
       if (!hits.length) {
         els.searchResults.hidden = true
         setStatus(t(lang(), 'nothingFound'), true)
         return
       }
       setStatus('')
-      els.searchResults.innerHTML = hits
-        .map(
-          (h, i) => `
-          <li><button type="button" data-i="${i}">${h.label}</button></li>`,
-        )
-        .join('')
+      els.searchResults.textContent = ''
+      const frag = document.createDocumentFragment()
+      hits.forEach((h, i) => {
+        const li = document.createElement('li')
+        const btn = document.createElement('button')
+        btn.type = 'button'
+        btn.dataset.i = String(i)
+        btn.textContent = h.label
+        li.appendChild(btn)
+        frag.appendChild(li)
+      })
+      els.searchResults.appendChild(frag)
       replayDropdownAnimation(els.searchResults)
       els.searchResults.dataset.hits = JSON.stringify(hits)
-    } catch {
+    } catch (err) {
+      if (err?.name === 'AbortError') return
       setStatus(t(lang(), 'offlineSearch'), true)
       els.searchResults.hidden = true
     }

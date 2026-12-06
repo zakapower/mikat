@@ -1,6 +1,11 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
-import { computeDayTimes, getNextPrayer, PRAYER_LABELS_RU } from '../lib/prayer.js'
+import {
+  computeDayTimes,
+  getNextPrayer,
+  getPrayerLabel,
+  PRAYER_LABELS_RU,
+} from '../lib/prayer.js'
 
 const moscow = { latitude: 55.7558, longitude: 37.6173 }
 
@@ -29,5 +34,12 @@ describe('getNextPrayer', () => {
     assert.ok(next.id !== 'sunrise')
     assert.ok(Object.keys(PRAYER_LABELS_RU).includes(next.id))
     assert.ok(next.msUntil > 0)
+  })
+})
+
+describe('getPrayerLabel', () => {
+  it('returns localized prayer names', () => {
+    assert.equal(getPrayerLabel('fajr', 'ru'), 'Фаджр')
+    assert.equal(getPrayerLabel('fajr', 'en'), 'Fajr')
   })
 })

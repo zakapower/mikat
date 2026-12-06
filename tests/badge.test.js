@@ -64,4 +64,24 @@ describe('formatBadgeTitle', () => {
       'Магриб через 2 ч 54 мин',
     )
   })
+  it('formats English title when lang is en', () => {
+    assert.equal(
+      formatBadgeTitle({
+        prayerName: 'Fajr',
+        msUntil: (2 * 3600 + 5 * 60) * 1000,
+        placeLabel: 'London',
+        lang: 'en',
+      }),
+      'Fajr in 2 h 05 min · London',
+    )
+    assert.equal(
+      formatBadgeTitle({
+        prayerName: 'Asr',
+        msUntil: 18 * 60_000,
+        placeLabel: '',
+        lang: 'en',
+      }),
+      'Asr in 18 min',
+    )
+  })
 })
