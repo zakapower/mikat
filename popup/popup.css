@@ -79,7 +79,7 @@ body {
 }
 
 .view.is-entering {
-  animation: in 0.48s ease both;
+  animation: in 0.45s ease both;
 }
 
 .view--settings {
@@ -151,11 +151,10 @@ body {
   cursor: pointer;
   flex-shrink: 0;
   line-height: 1;
-  transition: transform 0.22s ease;
-}
-
-.icon-btn:active {
-  transform: scale(0.96);
+  transition:
+    color 0.22s ease,
+    border-color 0.22s ease,
+    background-color 0.22s ease;
 }
 
 .icon-btn.is-loading {
@@ -182,9 +181,9 @@ body {
   width: 1.15rem;
   height: 1.15rem;
   opacity: 0;
-  transform: scale(0.72);
+  transform: scale(0.7);
   transition:
-    opacity 0.2s ease,
+    opacity 0.22s ease,
     transform 0.22s ease;
   pointer-events: none;
 }
@@ -206,13 +205,13 @@ body {
   align-items: center;
   justify-content: center;
   opacity: 0;
-  transform: scale(0.72);
+  transform: scale(0.7);
   font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.02em;
   line-height: 1;
   transition:
-    opacity 0.2s ease,
+    opacity 0.22s ease,
     transform 0.22s ease;
   pointer-events: none;
 }
@@ -532,7 +531,7 @@ a.icon-btn {
   justify-content: center;
   gap: 0.4rem;
   padding: 0.55rem 0.85rem;
-  border: none;
+  border: 1px solid transparent;
   border-radius: 0.5rem;
   background: var(--accent);
   color: var(--on-accent);
@@ -541,8 +540,9 @@ a.icon-btn {
   font-size: 0.88rem;
   cursor: pointer;
   transition:
-    transform 0.15s ease,
-    filter 0.15s ease;
+    filter 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
 }
 
 .btn--block {
@@ -552,11 +552,6 @@ a.icon-btn {
 .btn.is-loading {
   pointer-events: none;
   opacity: 0.65;
-}
-
-.btn:active {
-  transform: scale(0.98);
-  filter: brightness(0.97);
 }
 
 .btn__icon .icon {
@@ -618,7 +613,10 @@ a.icon-btn {
   font-size: 0.88rem;
   text-align: left;
   cursor: pointer;
-  transition: transform 0.18s ease;
+  transition:
+    color 0.22s ease,
+    border-color 0.22s ease,
+    background-color 0.22s ease;
 }
 
 .menu__value {
@@ -632,7 +630,9 @@ a.icon-btn {
   display: inline-flex;
   color: var(--muted);
   flex-shrink: 0;
-  transition: transform 0.22s ease;
+  transition:
+    transform 0.22s ease,
+    color 0.22s ease;
 }
 
 .menu__chevron .icon {
@@ -665,7 +665,7 @@ a.icon-btn {
   border: 1px solid var(--line);
   border-radius: 0.65rem;
   background: var(--surface);
-  box-shadow: 0 12px 28px color-mix(in srgb, var(--ink) 12%, transparent);
+  box-shadow: none;
   max-height: 11rem;
   overflow: auto;
   animation: site-menu-down 0.2s ease both;
@@ -676,7 +676,7 @@ a.icon-btn {
 .menu--up .menu__list {
   top: auto;
   bottom: calc(100% + 0.35rem);
-  box-shadow: 0 -10px 28px color-mix(in srgb, var(--ink) 14%, transparent);
+  box-shadow: none;
   animation-name: menu-up;
 }
 
@@ -699,7 +699,10 @@ a.icon-btn {
   font-weight: 600;
   text-align: left;
   cursor: pointer;
-  transition: transform 0.18s ease;
+  transition:
+    background-color 0.18s ease,
+    border-color 0.18s ease,
+    color 0.18s ease;
 }
 
 .menu__option.is-selected {
@@ -708,18 +711,14 @@ a.icon-btn {
   border-color: color-mix(in srgb, var(--accent) 28%, var(--line));
 }
 
-.menu__option:active {
-  transform: scale(0.98);
-}
-
 @keyframes menu-up {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateY(6px) scale(0.98);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: translateY(0) scale(1);
   }
 }
 
@@ -792,6 +791,9 @@ a.icon-btn {
   border-radius: 999px;
   background: color-mix(in srgb, var(--muted) 28%, var(--surface));
   border: 1px solid var(--line);
+  transition:
+    background-color 0.18s ease,
+    border-color 0.18s ease;
 }
 
 .switch__track::after {
@@ -803,7 +805,7 @@ a.icon-btn {
   height: 1.1rem;
   border-radius: 50%;
   background: var(--surface);
-  box-shadow: 0 1px 3px color-mix(in srgb, var(--ink) 18%, transparent);
+  box-shadow: none;
   transition: transform 0.18s ease;
 }
 
@@ -840,6 +842,7 @@ a.icon-btn {
   border: 1px solid var(--line);
   border-radius: 0.65rem;
   background: var(--surface);
+  box-shadow: none;
   max-height: 9.5rem;
   overflow: auto;
   animation: site-menu-down 0.2s ease both;
@@ -863,7 +866,7 @@ a.icon-btn {
 .search-results button {
   width: 100%;
   text-align: left;
-  border: none;
+  border: 1px solid transparent;
   background: transparent;
   color: var(--ink);
   font: inherit;
@@ -871,6 +874,10 @@ a.icon-btn {
   padding: 0.5rem 0.55rem;
   border-radius: 0.45rem;
   cursor: pointer;
+  transition:
+    background-color 0.18s ease,
+    border-color 0.18s ease,
+    color 0.18s ease;
 }
 
 .status {
@@ -921,11 +928,11 @@ a.icon-btn {
 @keyframes site-menu-down {
   from {
     opacity: 0;
-    transform: translateY(-6px);
+    transform: translateY(-6px) scale(0.98);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: translateY(0) scale(1);
   }
 }
 
@@ -941,11 +948,12 @@ a.icon-btn {
 
   .search-results button:hover,
   .menu__option:hover {
-    background: color-mix(in srgb, var(--accent) 12%, transparent);
+    background: color-mix(in srgb, var(--accent) 8%, var(--surface));
+    border-color: color-mix(in srgb, var(--accent) 18%, var(--line));
   }
 
   .menu__trigger:hover {
-    border-color: color-mix(in srgb, var(--accent) 35%, var(--line));
+    border-color: color-mix(in srgb, var(--accent) 40%, var(--line));
   }
 }
 
@@ -964,6 +972,7 @@ a.icon-btn {
   .search-results button:hover,
   .menu__option:hover {
     background: transparent;
+    border-color: transparent;
   }
 }
 
@@ -1011,4 +1020,11 @@ input:focus-visible,
 select:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+
+/* Мгновенная смена палитры; анимация иконок остаётся */
+html.theme-changing *:not(.icon--swap):not(.ctrl__label),
+html.theme-changing *:not(.icon--swap):not(.ctrl__label)::before,
+html.theme-changing *:not(.icon--swap):not(.ctrl__label)::after {
+  transition: none !important;
 }

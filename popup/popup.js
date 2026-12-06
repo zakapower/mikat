@@ -198,6 +198,13 @@ function applyTheme(theme) {
     'aria-label',
     isLight ? t(lang(), 'themeToDark') : t(lang(), 'themeToLight'),
   )
+  if (document.documentElement.classList.contains('theme-changing')) {
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        document.documentElement.classList.remove('theme-changing')
+      })
+    })
+  }
 }
 
 function applyLang() {
@@ -589,6 +596,7 @@ async function requestGeo() {
 
 els.themeToggle.addEventListener('click', async () => {
   const theme = settings.theme === 'light' ? 'dark' : 'light'
+  document.documentElement.classList.add('theme-changing')
   await persist({ theme }, { recompute: false, notify: false })
 })
 
